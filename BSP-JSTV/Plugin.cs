@@ -28,11 +28,14 @@ internal class Plugin {
     public void OnApplicationStart() {
         Log.Debug("OnApplicationStart");
         //PluginConfig.Instance.UserName = "LumKitty";
-        if (!string.IsNullOrEmpty(PluginConfig.Instance.UserName) || !string.IsNullOrEmpty(PluginConfig.Instance.BotToken)) {
+        if (!string.IsNullOrEmpty(PluginConfig.Instance.BotToken)) {
             Log.Debug("Create chat service");
             service = new AltStreamChatService();
             Log.Debug("Register chat service");
             CP_SDK.Chat.Service.RegisterExternalService(service);
+
+            AltStream.logger.OnLog += AltStream.Logger_OnLog;
+
         } else {
             Log.Error("Username or BotToken not configured in BSP-AltStream.json");
         }

@@ -2,7 +2,7 @@
     public class PluginConfig {
         public static PluginConfig Instance { get; set; }
 
-        public string UserName;
+        //public string UserName;
         public string BotToken; 
 
         public virtual void Changed() { }

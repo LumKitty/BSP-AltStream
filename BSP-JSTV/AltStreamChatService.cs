@@ -16,7 +16,7 @@ internal class AltStreamChatService : ChatServiceBase, IChatService {
     
     public string DisplayName {get;}= "AltStream";
     public Color AccentColor { get; } = new Color((254/256f), (73/265f), (4/256f));
-    internal static AltStreamChatChannel channel = new AltStreamChatChannel(PluginConfig.Instance.UserName);
+    internal static AltStreamChatChannel channel;
     internal (IChatService,IChatChannel)[] chans = [];
     public ReadOnlyCollection<(IChatService, IChatChannel)> Channels => chans.ToList().AsReadOnly();
     private Thread EventHandler;
@@ -43,7 +43,7 @@ internal class AltStreamChatService : ChatServiceBase, IChatService {
     }
 
     public string PrimaryChannelName() {
-        return PluginConfig.Instance.UserName;
+        return AltStream.ChannelName;
     }
 
     public void RecacheEmotes() {

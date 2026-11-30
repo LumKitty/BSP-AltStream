@@ -1,6 +1,7 @@
 ﻿using AltStreamLib;
 using AltStreamLib.Api;
-using AltStreamLib.Api.v1.Models;
+using AltStreamLib.Api.Models.Stickers;
+using AltStreamLib.Api.Models.v2;
 using AltStreamLib.EventSub;
 using AltStreamLib.EventSub.Chat.Models;
 using AltStreamLib.Logging;
@@ -12,43 +13,65 @@ using IPA.Config.Data;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
+using System.Collections.Generic;
+using System.Runtime;
+using System.Runtime.Remoting.Contexts;
 using static BSP_AltStream.Functions;
 using static UnityEngine.UIElements.UxmlAttributeDescription;
 
 namespace BSP_AltStream {
     internal class AltStream {
         private const int ConnectionTimeout = 120;
-        private string ChannelName;
+        internal static string ChannelName = "unknown";
         //internal static AltStreamLib.Api.ApiClient AltAPI = new(PluginConfig.Instance.BotToken);
         internal static bool Connected = false;
-        internal EventSubClient AltEventClient;
+        internal static EventSubClient AltEventClient;
+        internal static ApiClient AltApiClient;
+        internal static AltStreamLib.Logging.Logger logger = new AltStreamLib.Logging.Logger();
 
-        AltStreamChatChannel chan = new AltStreamChatChannel(PluginConfig.Instance.UserName);
+
+        internal static Dictionary<String, AltStreamLib.Api.Models.Stickers.Sticker> Stickers = new Dictionary<string, AltStreamLib.Api.Models.Stickers.Sticker>();
+
+        AltStreamChatChannel chan;
         AltStreamChatEmote FakeEmote = new AltStreamChatEmote("dfdsfadsfdsafdsf", "https://altstream.online/logo_ashe_big.gif", 420, 69);
 
-        internal void Connect() {
-            ChannelName = PluginConfig.Instance.UserName;
-
+        internal async void Connect() {
             if (AltEventClient == null) {
-                AltEventClient = new EventSubClient(PluginConfig.Instance.UserName, PluginConfig.Instance.BotToken);
-                AltEventClient.OnMessageReceived += AltEventClient_OnMessageReceived;
-                AltEventClient.OnHighlightReceived += AltEventClient_OnHighlightReceived;
-                AltEventClient.OnSystemMessageReceived += AltEventClient_OnSystemMessageReceived;
+                Log("Connecting to AltStream");
+                Plugin.service.m_OnSystemMessageCallbacks?.InvokeAll(Plugin.service, "Connecting to AltStream");
+                AltApiClient = new ApiClient(PluginConfig.Instance.BotToken); // cookiesJson for full auth only needed in api
+                Plugin.Log.Debug($"Getting channel info using bot token");
+                Bearer bearer = await AltApiClient.GetTokenBearerAsync(PluginConfig.Instance.BotToken);
+                ChannelName = bearer.Channel;
+                chan = new AltStreamChatChannel(ChannelName);
+                AltStreamChatService.channel = chan;
+                Plugin.service.m_OnLoginCallbacks.InvokeAll(Plugin.service);
+            }
+            if (AltEventClient == null) { 
+                AltEventClient = new EventSubClient(ChannelName, PluginConfig.Instance.BotToken);
 
-                AltEventClient.OnRaidReceived += AltEventClient_OnRaidReceived;
-                AltEventClient.OnFollowReceived += AltEventClient_OnFollowReceived;
-                AltEventClient.OnRedemptionReceived += AltEventClient_OnRedemptionReceived;
-                AltEventClient.OnUnhandledReceived += AltEventClient_OnUnhandledReceived;
-                AltEventClient.OnSubscriptionReceived += AltEventClient_OnSubscriptionReceived;
-                AltEventClient.OnTipReceived += AltEventClient_OnTipReceived;
+                AltEventClient.OnMessageReceived += AltEventClient_OnMessageReceived;   //working
+                AltEventClient.OnHighlightReceived += AltEventClient_OnHighlightReceived;   //working
+                AltEventClient.OnSystemMessageReceived += AltEventClient_OnSystemMessageReceived;   //untested
+
+                AltEventClient.OnRaidReceived += AltEventClient_OnRaidReceived;   // working
+                AltEventClient.OnFollowReceived += AltEventClient_OnFollowReceived;   // working
+                AltEventClient.OnRedemptionReceived += AltEventClient_OnRedemptionReceived;   // working
+                AltEventClient.OnUnhandledReceived += AltEventClient_OnUnhandledReceived;   // probably working
+                AltEventClient.OnSubscriptionReceived += AltEventClient_OnSubscriptionReceived;   // untested
+                AltEventClient.OnTipReceived += AltEventClient_OnTipReceived;   // untested
 
                 AltEventClient.OnConnected += AltEventClient_OnConnected;
                 AltEventClient.OnDisconnected += AltEventClient_OnDisconnected;
             }
 
-            Log("Connecting to AltStream");
-            Plugin.service.m_OnSystemMessageCallbacks?.InvokeAll(Plugin.service, "Connecting to AltStream");
-            AltEventClient.ConnectAsync();
+            await AltEventClient.ConnectAsync();
+            Plugin.service.m_OnSystemMessageCallbacks.InvokeAll(Plugin.service, "Getting AltStream sticker info");
+            StickersResponse _StickersResponse = await AltApiClient.GetStickersAsync();
+            foreach (AltStreamLib.Api.Models.Stickers.Sticker sticker in _StickersResponse.Stickers) {
+                Stickers.Add($":{sticker.Name}:", sticker);
+            }
+            Plugin.service.m_OnSystemMessageCallbacks.InvokeAll(Plugin.service, $"Got info for {Stickers.Count} AltStream stickers");
         }
 
         private void AltEventClient_OnTipReceived(Data obj) {
@@ -81,7 +104,7 @@ namespace BSP_AltStream {
 
         private void AltEventClient_OnRedemptionReceived(Data obj) {
             //AltStreamLib.EventSub.Chat.Models.Events.Redemption RedeemEvent = (AltStreamLib.EventSub.Chat.Models.Events.Redemption)obj.Event;
-            Redemption RedeemEvent = obj.Redemption;
+            AltStreamLib.EventSub.Chat.Models.Redemption RedeemEvent = obj.Redemption;
             Log($"* {RedeemEvent.From.ChannelName} redeemed \"{RedeemEvent.RewardName}\" for {RedeemEvent.Cost} {RedeemEvent.PointsName}");
 
             if (String.IsNullOrEmpty(RedeemEvent.UserInput)) {
@@ -111,15 +134,24 @@ namespace BSP_AltStream {
                 AltStreamChatUser usr = new AltStreamChatUser(Context.Author);
 
                 //Log("Adding Message");
-                msg.Message = Context.Message.Text;
+                if (Context.Message.Sticker != null) {
+                    msg.IsGiganticEmote = true;
+                    msg.Message = $":{Context.Message.Sticker.Name}:";
+                    //AltStreamChatEmote Emote = new AltStreamChatEmote($":{Context.Message.Sticker.Name}:", $"https://altstream.online{Context.Message.Sticker.Url}?", 0, Context.Message.Sticker.Name.Length+1);
+                    List<AltStreamChatEmote> Emotes = new List<AltStreamChatEmote>();
+                    Emotes.Add(new AltStreamChatEmote($":{Context.Message.Sticker.Name}:", $"https://altstream.online{Context.Message.Sticker.Url}", 0, Context.Message.Sticker.Name.Length + 1));
+                    msg.Emotes = Emotes.ToArray();
+                } else {
+                    msg.Message = Context.Message.Text;
+                    msg.Emotes = GetEmotes(Context.Message.Text, ref Stickers);
+                }
                 msg.Id = Context.Message.Id;
                 //Log("Merging User");
                 msg.Sender = usr;
                 //Log("Adding Channel");
-                msg.Channel = AltStreamChatService.channel;
+                msg.Channel = chan;
                 msg.IsHighlighted = Highlighted;
                 msg.IsSystemMessage = SystemMessage;
-                msg.Emotes = [];
 
                 //string TempMessage = " " + msg.Message + " ";
                 //Log("Calling ChatPlex");
@@ -130,7 +162,11 @@ namespace BSP_AltStream {
         }
         private void AltEventClient_OnMessageReceived(Data message)       { AltMessageReceived(message); }
         private void AltEventClient_OnHighlightReceived(Data message)     { AltMessageReceived(message, true); }
-        private void AltEventClient_OnSystemMessageReceived(Data message) { AltMessageReceived(message, false, true); }
+        private void AltEventClient_OnSystemMessageReceived(Data message) {
+            Log("Received system message");
+            Log(Newtonsoft.Json.JsonConvert.SerializeObject(message));
+            AltMessageReceived(message, true, true); 
+        }
 
         private void AltEventClient_OnConnected() {
             Connected = true;
@@ -145,13 +181,7 @@ namespace BSP_AltStream {
 
         internal static async void SendChatMessage(string Message) {
             try {
-                //await AltAPI.SendChatMessageAsync(PluginConfig.Instance.UserName, Message); // AltAPI depends on System.Memory.dll and Beat Saber hates that! >.<
-                JObject JSONMessage = new JObject(
-                    new JProperty("channel", PluginConfig.Instance.UserName),
-                    new JProperty("message", Message)
-                );
-                await httpRequest.HttpRequest("POST", "https://altstream.online/api/v2/chat", JSONMessage.ToString(), PluginConfig.Instance.BotToken);
-
+                await AltApiClient.SendChatMessageAsync(ChannelName, Message); // AltAPI depends on System.Memory.dll and Beat Sabe
             } catch (Exception Ex) {
                 Log("ERROR: " + Ex.ToString());
             }
@@ -159,6 +189,12 @@ namespace BSP_AltStream {
 
         internal void SendWhisper(string Message, string UserName) {
 
+        }
+
+        internal static void Logger_OnLog(LogMessage obj) {
+            if (obj.Message != "PING") {
+                Plugin.Log.Debug($"AltStreamLib: {obj.Message}");
+            }
         }
     }
 }
