@@ -1,3 +1,4 @@
+using AltStreamLib.Api.Models.v1;
 using CP_SDK.Chat.Interfaces;
 using CP_SDK.Chat.Services;
 using CP_SDK.UI.Modals;
@@ -23,8 +24,7 @@ internal class AltStreamChatService : ChatServiceBase, IChatService {
     internal static AltStream objAltStream = new AltStream();
 
     public bool IsConnectedAndLive() {
-        return true;
-        //return AltStream.Connected;
+        return AltStream.Connected && AltStream.Live;
     }
     public bool IsInTempChannel(string p_ChannelName) {
         return false;

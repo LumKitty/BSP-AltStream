@@ -8,11 +8,11 @@ internal class AltStreamChatUser : IChatUser {
     public string Id { get; internal set; }
     public string UserName {get; internal set;}
     public string DisplayName {get; internal set;}
-    public string PaintedName => UserName;
+    public string PaintedName { get; internal set; }
     public string Color { get; internal set; }
-    public bool IsBroadcaster { get; internal set; } = false;
-    public bool IsModerator { get; internal set; } = false;
-    public bool IsSubscriber { get; internal set; } = false;
+    public bool IsBroadcaster { get; internal set; }
+    public bool IsModerator { get; internal set; }
+    public bool IsSubscriber { get; internal set; }
     public bool IsVip { get; internal set; } = false;
     public IChatBadge[] Badges => [];
 
@@ -20,6 +20,13 @@ internal class AltStreamChatUser : IChatUser {
         Id = User.Id;
         UserName = User.ChannelName;
         DisplayName = User.DisplayName;
+        
+        if (UserName.ToLower() == DisplayName.ToLower()) {
+            PaintedName = DisplayName;
+        } else {
+            PaintedName = $"{DisplayName} ({UserName})";
+        }
+
         if (User.Color != null) {
             Color = User.Color;
         } else {
@@ -28,5 +35,10 @@ internal class AltStreamChatUser : IChatUser {
         IsBroadcaster = User.Roles.Broadcaster;
         IsModerator = User.Roles.Moderator;
         IsSubscriber = User.Roles.ChannelSubscriber;
+        if (PluginConfig.Instance.TreatAltStreamSupporterAsSubscriber) {
+            if (User.Roles.AltstreamSubscriber) { IsSubscriber = true; }
+        } else if (PluginConfig.Instance.TreatAltStreamSupporterAsVIP) {
+            if (User.Roles.AltstreamSubscriber) { IsVip = true; }
+        }
     }
 }
