@@ -7,7 +7,7 @@
     <PluginId>BSP_AltStream</PluginId>
     <PluginName>BSP-AltStream</PluginName>
     <Authors>LumKitty, MilkyDelta</Authors>
-    <Version>0.4.1</Version>
+    <Version>0.4.4</Version>
     <GameVersion>1.40.8</GameVersion>
     <Description>Chatplex service for AltStream</Description>
     <!--<PluginIcon></PluginIcon>-->

@@ -1,6 +1,8 @@
 ﻿using AltStreamLib;
 using AltStreamLib.Api;
+using AltStreamLib.Api.Models.Chat;
 using AltStreamLib.Api.Models.Stickers;
+using AltStreamLib.Api.Models.User_Settings;
 using AltStreamLib.Api.Models.v1;
 using AltStreamLib.Api.Models.v2;
 using AltStreamLib.EventSub;
@@ -37,10 +39,22 @@ namespace BSP_AltStream {
         internal static Dictionary<String, AltStreamLib.Api.Models.Stickers.Sticker> Stickers = new Dictionary<string, AltStreamLib.Api.Models.Stickers.Sticker>();
 
         internal static AltStreamChatChannel chan;
-        AltStreamChatEmote FakeEmote = new AltStreamChatEmote("dfdsfadsfdsafdsf", "https://altstream.online/logo_ashe_big.gif", 420, 69);
+        //AltStreamChatEmote FakeEmote = new AltStreamChatEmote("dfdsfadsfdsafdsf", "https://altstream.online/logo_ashe_big.gif", 420, 69);
+        internal static AltStreamChatUser SystemAnnouncement;
 
         internal async void Connect() {
             try {
+                if (SystemAnnouncement == null) {
+                    SystemAnnouncement = new AltStreamChatUser();
+                    SystemAnnouncement.Id = "lkalts_systemannouncement";
+                    SystemAnnouncement.UserName = "systemannouncement";
+                    SystemAnnouncement.DisplayName = "⚠ System Announcement";
+                    SystemAnnouncement.PaintedName = "⚠ System Announcement";
+                    SystemAnnouncement.Color = "#EF4444";
+                    SystemAnnouncement.IsBroadcaster = false;
+                    SystemAnnouncement.IsModerator = false;
+                    SystemAnnouncement.IsSubscriber = false;
+                }
                 if (AltEventClient == null) {
                     Log("Connecting to AltStream");
                     Plugin.service.m_OnSystemMessageCallbacks?.InvokeAll(Plugin.service, "Connecting to AltStream");
@@ -76,6 +90,7 @@ namespace BSP_AltStream {
 
                     AltEventClient.OnConnected += AltEventClient_OnConnected;
                     AltEventClient.OnDisconnected += AltEventClient_OnDisconnected;
+                    AltEventClient.OnTimeout += AltEventClient_OnTimeout;
                 }
 
                 await AltEventClient.ConnectAsync();
@@ -95,6 +110,10 @@ namespace BSP_AltStream {
             } catch (Exception e) {
                 Plugin.service.m_OnSystemMessageCallbacks.InvokeAll(Plugin.service, e.ToString());
             }
+        }
+
+        private void AltEventClient_OnTimeout() {
+            Plugin.service.m_OnSystemMessageCallbacks.InvokeAll(Plugin.service, "Timed out... reconnecting");
         }
 
         private static async void UpdateChannelStatus() {
@@ -165,30 +184,33 @@ namespace BSP_AltStream {
                 // Convert to BeatSaber message object
 
                 AltStreamChatMessage msg = new AltStreamChatMessage();
-                AltStreamChatUser usr = new AltStreamChatUser(Context.Author);
 
-                //Log("Adding Message");
-                if (Context.Message.Sticker != null) {
-                    msg.IsGiganticEmote = true;
-                    msg.Message = $":{Context.Message.Sticker.Name}:";
-                    //AltStreamChatEmote Emote = new AltStreamChatEmote($":{Context.Message.Sticker.Name}:", $"https://altstream.online{Context.Message.Sticker.Url}?", 0, Context.Message.Sticker.Name.Length+1);
-                    List<AltStreamChatEmote> Emotes = new List<AltStreamChatEmote>();
-                    Emotes.Add(new AltStreamChatEmote($":{Context.Message.Sticker.Name}:", $"https://altstream.online{Context.Message.Sticker.Url}", 0, Context.Message.Sticker.Name.Length + 1));
-                    msg.Emotes = Emotes.ToArray();
-                } else {
-                    msg.Message = Context.Message.Text;
-                    msg.Emotes = GetEmotes(Context.Message.Text, ref Stickers);
-                }
-                msg.Id = Context.Message.Id;
-                //Log("Merging User");
-                msg.Sender = usr;
-                //Log("Adding Channel");
                 msg.Channel = chan;
                 msg.IsHighlighted = Highlighted;
-                msg.IsSystemMessage = SystemMessage;
+                msg.IsSystemMessage = false; // Setting this true seems to make the message not appear at all
+                msg.Message = Context.Message.Text;
 
-                //string TempMessage = " " + msg.Message + " ";
-                //Log("Calling ChatPlex");
+                if (!SystemMessage) {
+                    AltStreamChatUser usr = new AltStreamChatUser(Context.Author);
+                    msg.Sender = usr;
+                    msg.Id = Context.Message.Id;
+                    if (Context.Message.Sticker != null) {
+                        msg.IsGiganticEmote = true;
+                        msg.Message = $":{Context.Message.Sticker.Name}:";
+                        //AltStreamChatEmote Emote = new AltStreamChatEmote($":{Context.Message.Sticker.Name}:", $"https://altstream.online{Context.Message.Sticker.Url}?", 0, Context.Message.Sticker.Name.Length+1);
+                        List<AltStreamChatEmote> Emotes = new List<AltStreamChatEmote>();
+                        Emotes.Add(new AltStreamChatEmote($":{Context.Message.Sticker.Name}:", $"https://altstream.online{Context.Message.Sticker.Url}", 0, Context.Message.Sticker.Name.Length + 1));
+                        msg.Emotes = Emotes.ToArray();
+                    } else {
+                        msg.Emotes = GetEmotes(Context.Message.Text, ref Stickers);
+                    }
+                } else {
+                    Log($"Received System message: {Newtonsoft.Json.JsonConvert.SerializeObject(Context)}");
+                    msg.Sender = SystemAnnouncement;
+                    Log("Assigning ID");
+                    msg.Id = Context.Id;
+                }
+                Log("Sending message");
                 Plugin.service.m_OnTextMessageReceivedCallbacks?.InvokeAll(Plugin.service, msg);
             } catch (Exception ex) {
                 Log(ex.ToString());
@@ -196,11 +218,7 @@ namespace BSP_AltStream {
         }
         private void AltEventClient_OnMessageReceived(Data message)       { AltMessageReceived(message); }
         private void AltEventClient_OnHighlightReceived(Data message)     { AltMessageReceived(message, true); }
-        private void AltEventClient_OnSystemMessageReceived(Data message) {
-            Log("Received system message");
-            Log(Newtonsoft.Json.JsonConvert.SerializeObject(message));
-            AltMessageReceived(message, true, true); 
-        }
+        private void AltEventClient_OnSystemMessageReceived(Data message) { AltMessageReceived(message, true, true); }
 
         private void AltEventClient_OnConnected() {
             Connected = true;

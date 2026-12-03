@@ -19,7 +19,7 @@
     <FrameworkPathOverride>$(BeatSaberDir)\Beat Saber_Data\Managed</FrameworkPathOverride>
     <MarkPackageReferencesAsExternallyResolved>false</MarkPackageReferencesAsExternallyResolved>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <VersionPrefix>0.4.3-beta</VersionPrefix>
+    <VersionPrefix>0.4.4-beta</VersionPrefix>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">

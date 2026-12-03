@@ -33,8 +33,11 @@ namespace BSP_AltStream {
                     if (Stickers.TryGetValue(temp, out tempsticker)) {
                         //Plugin.Log.Debug($"Added emote: {temp}");
                         Emotes.Add(new AltStreamChatEmote(tempsticker, i, j));
+                        i = message.IndexOf(':', j + 1);
+                    } else {
+                        i++;
                     }
-                    i = message.IndexOf(':', j + 1);
+                    
                 } else {
                     i = len;
                 }

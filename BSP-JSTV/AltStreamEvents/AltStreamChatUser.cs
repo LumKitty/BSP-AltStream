@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System.Runtime.Remoting.Messaging;
 using AltStreamLib.EventSub.Chat.Models;
+using BSP_AltStream.AltStreamEvents;
 using CP_SDK.Chat.Interfaces;
 
 namespace BSP_AltStream;
@@ -14,7 +16,7 @@ internal class AltStreamChatUser : IChatUser {
     public bool IsModerator { get; internal set; }
     public bool IsSubscriber { get; internal set; }
     public bool IsVip { get; internal set; } = false;
-    public IChatBadge[] Badges => [];
+    public IChatBadge[] Badges { get; internal set; } = [];
 
     internal AltStreamChatUser(Author User) {
         Id = User.Id;
@@ -40,5 +42,24 @@ internal class AltStreamChatUser : IChatUser {
         } else if (PluginConfig.Instance.TreatAltStreamSupporterAsVIP) {
             if (User.Roles.AltstreamSubscriber) { IsVip = true; }
         }
+        List<IChatBadge> UserBadges = new();
+        foreach (string badge in User.Badges) {
+            switch (badge) {
+                case "broadcaster":         UserBadges.Add(AltStreamBadges.Broadcaster);         break;
+                case "altstreamSubscriber": UserBadges.Add(AltStreamBadges.AltStreamSubscriber); break;
+                case "bot":                 UserBadges.Add(AltStreamBadges.Bot);                 break;
+                case "moderator":           UserBadges.Add(AltStreamBadges.Moderator);           break;
+                
+                // Thanks Ashe :3
+                case "channelSubscriber":   UserBadges.Add(AltStreamBadges.ChannelSubscriber);   break;
+
+
+                // Staff info isn't in the API so this won't work, it was worth a try :D
+                //case "altstreamStaff":      UserBadges.Add(AltStreamBadges.AltStreamStaff);      break;
+                //case "staff":               UserBadges.Add(AltStreamBadges.AltStreamStaff);      break;
+            }
+        }
+        Badges = UserBadges.ToArray();
     }
+    internal AltStreamChatUser() { }
 }
