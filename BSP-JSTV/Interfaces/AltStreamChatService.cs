@@ -10,16 +10,16 @@ using System.Linq;
 using System.Threading;
 using UnityEngine;
 
-namespace BSP_AltStream;
+namespace BSP_AltStream.Interfaces;
 
 internal class AltStreamChatService : ChatServiceBase, IChatService {
     //WebSocketServer server;
     
     public string DisplayName {get;}= "AltStream";
-    public Color AccentColor { get; } = new Color((254/256f), (73/265f), (4/256f));
+    public Color AccentColor { get; } = new Color(254/256f, 73/265f, 4/256f);
     internal static AltStreamChatChannel channel;
-    internal (IChatService,IChatChannel)[] chans = [];
-    public ReadOnlyCollection<(IChatService, IChatChannel)> Channels => chans.ToList().AsReadOnly();
+    internal List<(IChatService,IChatChannel)> chans = new();
+    public ReadOnlyCollection<(IChatService, IChatChannel)> Channels => chans.AsReadOnly();
     private Thread EventHandler;
     internal static AltStream objAltStream = new AltStream();
 

@@ -1,7 +1,7 @@
 using System;
 using CP_SDK.Chat.Interfaces;
 
-namespace BSP_AltStream;
+namespace BSP_AltStream.Interfaces;
 
 internal class AltStreamChatMessage : IChatMessage {
     public string Id { get; internal set; } = Guid.NewGuid().ToString();

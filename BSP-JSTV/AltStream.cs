@@ -8,7 +8,7 @@ using AltStreamLib.Api.Models.v2;
 using AltStreamLib.EventSub;
 using AltStreamLib.EventSub.Chat.Models;
 using AltStreamLib.Logging;
-using BSP_AltStream.AltStreamEvents;
+using BSP_AltStream.Interfaces;
 using CP_SDK.Chat;
 using CP_SDK.UI.Modals;
 using CP_SDK_WebSocketSharp;
@@ -27,19 +27,17 @@ namespace BSP_AltStream {
     internal class AltStream {
         private const int ConnectionTimeout = 120;
         internal static string ChannelName = "unknown";
-        //internal static AltStreamLib.Api.ApiClient AltAPI = new(PluginConfig.Instance.BotToken);
         internal static bool Connected = false;
         internal static bool Live = false;
         internal static int Viewers = 0;
         internal static EventSubClient AltEventClient;
         internal static ApiClient AltApiClient;
         internal static AltStreamLib.Logging.Logger logger = new AltStreamLib.Logging.Logger();
-        internal static System.Timers.Timer ChannelStatusPoller;
+        internal System.Timers.Timer ChannelStatusPoller;
 
         internal static Dictionary<String, AltStreamLib.Api.Models.Stickers.Sticker> Stickers = new Dictionary<string, AltStreamLib.Api.Models.Stickers.Sticker>();
 
         internal static AltStreamChatChannel chan;
-        //AltStreamChatEmote FakeEmote = new AltStreamChatEmote("dfdsfadsfdsafdsf", "https://altstream.online/logo_ashe_big.gif", 420, 69);
         internal static AltStreamChatUser SystemAnnouncement;
 
         internal async void Connect() {
@@ -55,15 +53,18 @@ namespace BSP_AltStream {
                     SystemAnnouncement.IsModerator = false;
                     SystemAnnouncement.IsSubscriber = false;
                 }
-                if (AltEventClient == null) {
+                if (AltApiClient == null) {
                     Log("Connecting to AltStream");
                     Plugin.service.m_OnSystemMessageCallbacks?.InvokeAll(Plugin.service, "Connecting to AltStream");
                     AltApiClient = new ApiClient(PluginConfig.Instance.BotToken); // cookiesJson for full auth only needed in api
-                    Plugin.Log.Debug($"Getting channel info using bot token");
-                    Bearer bearer = await AltApiClient.GetTokenBearerAsync(PluginConfig.Instance.BotToken);
-                    ChannelName = bearer.Channel;
-                    chan = new AltStreamChatChannel(ChannelName);
-                    AltStreamChatService.channel = chan;
+                    if (chan == null) {
+                        Plugin.Log.Debug($"Getting channel info using bot token");
+                        Bearer bearer = await AltApiClient.GetTokenBearerAsync(PluginConfig.Instance.BotToken);
+                        ChannelName = bearer.Channel;
+                        chan = new AltStreamChatChannel(ChannelName);
+                        AltStreamChatService.channel = chan;
+                        if (Plugin.service.chans.Count <= 0) { Plugin.service.chans.Add((Plugin.service, chan)); }
+                    }
                     Plugin.service.m_OnLoginCallbacks.InvokeAll(Plugin.service);
                 }
 
@@ -116,7 +117,7 @@ namespace BSP_AltStream {
             Plugin.service.m_OnSystemMessageCallbacks.InvokeAll(Plugin.service, "Timed out... reconnecting");
         }
 
-        private static async void UpdateChannelStatus() {
+        private async void UpdateChannelStatus() {
             ChannelResponse Response = await AltStream.AltApiClient.GetChannelInfoAsync(AltStream.ChannelName);
             Live = Response.Stream.IsLive;
             Viewers = Response.Stream.Viewers;
@@ -168,14 +169,11 @@ namespace BSP_AltStream {
         }
 
         private void AltEventClient_OnRaidReceived(Data obj) {
-            //AltStreamLib.EventSub.Chat.Models.Events.RaidIncoming RaidEvent = (AltStreamLib.EventSub.Chat.Models.Events.RaidIncoming)obj.Event;
             Raid RaidEvent = obj.Raid;
             
             Log($"* {RaidEvent.From.DisplayName} raided with {RaidEvent.Viewers}");
             
             Plugin.service.m_OnSystemMessageCallbacks.InvokeAll(Plugin.service, $"{RaidEvent.From.DisplayName} raided with {RaidEvent.Viewers} viewers");
-            //AltStreamChatUser usr = new AltStreamChatUser(obj.Raid.From);
-            //Plugin.service.m_OnChannelRaidCallbacks?.InvokeAll(Plugin.service, chan, usr, RaidEvent.Viewers); // IDK why the OnChannelRaidCallback doesn't work!
         }
 
         private void AltMessageReceived(Data Context, bool Highlighted = false, bool SystemMessage = false) {

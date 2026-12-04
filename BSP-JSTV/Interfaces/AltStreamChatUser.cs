@@ -1,10 +1,9 @@
 using System.Collections.Generic;
 using System.Runtime.Remoting.Messaging;
 using AltStreamLib.EventSub.Chat.Models;
-using BSP_AltStream.AltStreamEvents;
 using CP_SDK.Chat.Interfaces;
 
-namespace BSP_AltStream;
+namespace BSP_AltStream.Interfaces;
 
 internal class AltStreamChatUser : IChatUser {
     public string Id { get; internal set; }

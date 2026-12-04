@@ -1,6 +1,6 @@
 using CP_SDK.Chat.Interfaces;
 
-namespace BSP_AltStream;
+namespace BSP_AltStream.Interfaces;
 
 internal class AltStreamChatChannel : IChatChannel {
     private string _Name = "NULLCHANNEL";

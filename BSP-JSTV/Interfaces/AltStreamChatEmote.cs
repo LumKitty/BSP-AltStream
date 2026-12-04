@@ -8,7 +8,7 @@ using System.Runtime.Remoting.Contexts;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace BSP_AltStream {
+namespace BSP_AltStream.Interfaces {
     internal class AltStreamChatEmote : IChatEmote {
         public string Id => "lkalts_" + Name;
         public string Name { get; set; }

@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace BSP_AltStream.AltStreamEvents {
+namespace BSP_AltStream.Interfaces {
     internal class AltStreamSubscriptionEvent : IChatSubscriptionEvent {
         public string DisplayName { get; set; }
         public string SubPlan { get; set; }

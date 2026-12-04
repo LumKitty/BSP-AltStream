@@ -1,3 +1,4 @@
+using BSP_AltStream.Interfaces;
 using CP_SDK_WebSocketSharp;
 using IPA;
 using IPA.Config;
@@ -26,8 +27,6 @@ internal class Plugin {
         
     [OnStart]
     public void OnApplicationStart() {
-        Log.Debug("OnApplicationStart");
-        //PluginConfig.Instance.UserName = "LumKitty";
         if (!string.IsNullOrEmpty(PluginConfig.Instance.BotToken)) {
             Log.Debug("Create chat service");
             service = new AltStreamChatService();
@@ -37,7 +36,7 @@ internal class Plugin {
             AltStream.logger.OnLog += AltStream.Logger_OnLog;
 
         } else {
-            Log.Error("Username or BotToken not configured in BSP-AltStream.json");
+            Log.Error("BotToken not configured in BSP-AltStream.json");
         }
     }
 
