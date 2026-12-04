@@ -1,6 +1,7 @@
 ﻿using AltStreamLib.Api.Models.Chat;
 using AltStreamLib.Api.Models.Stickers;
 using AltStreamLib.Api.Models.User_Settings;
+using AltStreamLib.Api.Models.v1;
 using BSP_AltStream.Interfaces;
 using CP_SDK.Chat.Interfaces;
 using System;
@@ -14,10 +15,12 @@ namespace BSP_AltStream {
     internal static class Functions {
         internal static Dictionary<String, AltStreamChatUser> Users = new();
 
-        internal static AltStreamChatUser GetUser(AltStreamLib.EventSub.Chat.Models.Author User) {
+        internal static async Task<AltStreamChatUser> GetUser(AltStreamLib.EventSub.Chat.Models.Author User) {
             AltStreamChatUser Result;
             if (!Users.TryGetValue(User.ChannelName, out Result)) {
                 Result = new AltStreamChatUser(User);
+                UserSettingsResponse UserDetails = await AltStream.AltApiClient.GetUserSettingsInfoAsync(User.ChannelName);
+                Result.IsStaff = UserDetails.IsSiteAdmin;
                 Users.Add(User.ChannelName, Result);
             }
 
@@ -29,18 +32,21 @@ namespace BSP_AltStream {
             } else if (PluginConfig.Instance.TreatAltStreamSupporterAsVIP) {
                 if (User.Roles.AltstreamSubscriber) { Result.IsVip = true; }
             }
+
+            // Create user badge list (Badges are displayed in reverse order of when they are added to list)
             List<IChatBadge> UserBadges = new();
+            if (Result.IsStaff) {               UserBadges.Add(AltStreamBadges.AltStreamStaff); }
             foreach (string badge in User.Badges) {
                 switch (badge) {
-                    case "broadcaster": UserBadges.Add(AltStreamBadges.Broadcaster); break;
+                    case "broadcaster":         UserBadges.Add(AltStreamBadges.Broadcaster);         break;
+                    case "bot":                 UserBadges.Add(AltStreamBadges.Bot);                 break;
+                    case "moderator":           UserBadges.Add(AltStreamBadges.Moderator);           break;
+                    case "channelSubscriber":   UserBadges.Add(AltStreamBadges.ChannelSubscriber);   break;  // Thanks Ashe :3
                     case "altstreamSubscriber": UserBadges.Add(AltStreamBadges.AltStreamSubscriber); break;
-                    case "bot": UserBadges.Add(AltStreamBadges.Bot); break;
-                    case "moderator": UserBadges.Add(AltStreamBadges.Moderator); break;
-                    case "channelSubscriber": UserBadges.Add(AltStreamBadges.ChannelSubscriber); break;  // Thanks Ashe :3
                 }
             }
-            if (Result.IsStaff) { UserBadges.Add(AltStreamBadges.AltStreamStaff); }
             Result.Badges = UserBadges.ToArray();
+
             return Result;
         }
 
@@ -81,6 +87,5 @@ namespace BSP_AltStream {
             Emotes.Sort((a, b) => b.StartIndex - a.StartIndex);
             return Emotes.ToArray();
         }
-
     }
 }

@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.Runtime;
 using System.Runtime.Remoting.Contexts;
 using System.Threading;
+using System.Threading.Tasks;
 using static BSP_AltStream.Functions;
 using static UnityEngine.UIElements.UxmlAttributeDescription;
 
@@ -134,11 +135,12 @@ namespace BSP_AltStream {
             Plugin.service.m_OnSystemMessageCallbacks.InvokeAll(Plugin.service, $"{obj.FollowedBy.DisplayName} donated {obj.Kofi.CurrencyCode}{obj.Kofi.Amount}");
         }
 
-        private void AltEventClient_OnSubscriptionReceived(Data obj) {
+        private async void AltEventClient_OnSubscriptionReceived(Data obj) {
+            AltStreamChatUser usr = await GetUser(obj.Author);
             AltStreamSubscriptionEvent sub = new AltStreamSubscriptionEvent();
             sub.DisplayName = obj.Author.DisplayName;
             sub.SubPlan = obj.Kofi.TierName;
-            Plugin.service.m_OnChannelSubscriptionCallbacks.InvokeAll(Plugin.service, chan, GetUser(obj.Author), sub);
+            Plugin.service.m_OnChannelSubscriptionCallbacks.InvokeAll(Plugin.service, chan, usr, sub);
         }
 
         private void AltEventClient_OnFollowReceived(Data obj) {
@@ -169,13 +171,11 @@ namespace BSP_AltStream {
 
         private void AltEventClient_OnRaidReceived(Data obj) {
             Raid RaidEvent = obj.Raid;
-            
             Log($"* {RaidEvent.From.DisplayName} raided with {RaidEvent.Viewers}");
-            
             Plugin.service.m_OnSystemMessageCallbacks.InvokeAll(Plugin.service, $"{RaidEvent.From.DisplayName} raided with {RaidEvent.Viewers} viewers");
         }
 
-        private void AltMessageReceived(Data Context, bool Highlighted = false, bool SystemMessage = false) {
+        private async void AltMessageReceived(Data Context, bool Highlighted = false, bool SystemMessage = false) {
 
             try {
                 // Convert to BeatSaber message object
@@ -188,7 +188,7 @@ namespace BSP_AltStream {
                 msg.Message = Context.Message.Text;
 
                 if (!SystemMessage) {
-                    msg.Sender = GetUser(Context.Author);
+                    msg.Sender = await GetUser(Context.Author);
                     msg.Id = Context.Message.Id;
                     if (Context.Message.Sticker != null) {
                         msg.IsGiganticEmote = true;

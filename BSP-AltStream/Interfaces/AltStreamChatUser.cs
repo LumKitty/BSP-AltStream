@@ -17,7 +17,7 @@ internal class AltStreamChatUser : IChatUser {
     public bool IsModerator { get; internal set; }
     public bool IsSubscriber { get; internal set; }
     public bool IsVip { get; internal set; } = false;
-    public bool IsStaff { get; internal set; }
+    public bool IsStaff { get; internal set; } = false;
     public IChatBadge[] Badges { get; internal set; } = [];
 
     internal AltStreamChatUser(Author User) {
@@ -37,10 +37,6 @@ internal class AltStreamChatUser : IChatUser {
             Color = "#FE4904";
         }
         IsBroadcaster = User.Roles.Broadcaster;
-
-        UserSettingsResponse UserDetails = AltStream.AltApiClient.GetUserSettingsInfoAsync(User.ChannelName).GetAwaiter().GetResult();
-        IsStaff = UserDetails.IsSiteAdmin;
-
     }
     internal AltStreamChatUser() { }
 }
