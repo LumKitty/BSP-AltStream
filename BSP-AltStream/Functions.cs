@@ -1,5 +1,8 @@
-﻿using BSP_AltStream.Interfaces;
+﻿using AltStreamLib.Api.Models.Chat;
 using AltStreamLib.Api.Models.Stickers;
+using AltStreamLib.Api.Models.User_Settings;
+using BSP_AltStream.Interfaces;
+using CP_SDK.Chat.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,6 +12,38 @@ using System.Threading.Tasks;
 
 namespace BSP_AltStream {
     internal static class Functions {
+        internal static Dictionary<String, AltStreamChatUser> Users = new();
+
+        internal static AltStreamChatUser GetUser(AltStreamLib.EventSub.Chat.Models.Author User) {
+            AltStreamChatUser Result;
+            if (!Users.TryGetValue(User.ChannelName, out Result)) {
+                Result = new AltStreamChatUser(User);
+                Users.Add(User.ChannelName, Result);
+            }
+
+            // Update things that may have changed since last time we saw this user
+            Result.IsModerator = User.Roles.Moderator;
+            Result.IsSubscriber = User.Roles.ChannelSubscriber;
+            if (PluginConfig.Instance.TreatAltStreamSupporterAsSubscriber) {
+                if (User.Roles.AltstreamSubscriber) { Result.IsSubscriber = true; }
+            } else if (PluginConfig.Instance.TreatAltStreamSupporterAsVIP) {
+                if (User.Roles.AltstreamSubscriber) { Result.IsVip = true; }
+            }
+            List<IChatBadge> UserBadges = new();
+            foreach (string badge in User.Badges) {
+                switch (badge) {
+                    case "broadcaster": UserBadges.Add(AltStreamBadges.Broadcaster); break;
+                    case "altstreamSubscriber": UserBadges.Add(AltStreamBadges.AltStreamSubscriber); break;
+                    case "bot": UserBadges.Add(AltStreamBadges.Bot); break;
+                    case "moderator": UserBadges.Add(AltStreamBadges.Moderator); break;
+                    case "channelSubscriber": UserBadges.Add(AltStreamBadges.ChannelSubscriber); break;  // Thanks Ashe :3
+                }
+            }
+            if (Result.IsStaff) { UserBadges.Add(AltStreamBadges.AltStreamStaff); }
+            Result.Badges = UserBadges.ToArray();
+            return Result;
+        }
+
         internal static void Log(string Message) {
             Plugin.Log.Debug(Message);
         }

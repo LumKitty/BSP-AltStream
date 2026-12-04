@@ -25,7 +25,7 @@ namespace BSP_AltStream.Interfaces {
         internal static AltStreamChatBadge Bot                 = new("lkalts_bot",         "Bot",                  EBadgeType.Emoji, "🤖");
         internal static AltStreamChatBadge Moderator           = new("lkalts_mod",         "Moderator",            EBadgeType.Emoji, "⛊");
         internal static AltStreamChatBadge ChannelSubscriber   = new("lkalts_sub",         "Channel Subscriber",   EBadgeType.Emoji, "💲");
-        //internal static AltStreamChatBadge AltStreamStaff = new("lkalts_staff", "AltStream Staff", EBadgeType.Emoji, "🛠");
+        internal static AltStreamChatBadge AltStreamStaff      = new("lkalts_staff",       "AltStream Staff",      EBadgeType.Emoji, "🛠");
     }
 
     

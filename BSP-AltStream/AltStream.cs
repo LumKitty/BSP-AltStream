@@ -35,7 +35,7 @@ namespace BSP_AltStream {
         internal static AltStreamLib.Logging.Logger logger = new AltStreamLib.Logging.Logger();
         internal System.Timers.Timer ChannelStatusPoller;
 
-        internal static Dictionary<String, AltStreamLib.Api.Models.Stickers.Sticker> Stickers = new Dictionary<string, AltStreamLib.Api.Models.Stickers.Sticker>();
+        internal static Dictionary<String, AltStreamLib.Api.Models.Stickers.Sticker> Stickers = new();
 
         internal static AltStreamChatChannel chan;
         internal static AltStreamChatUser SystemAnnouncement;
@@ -129,17 +129,16 @@ namespace BSP_AltStream {
         }
 
         private void AltEventClient_OnTipReceived(Data obj) {
-            AltStreamChatUser usr = new AltStreamChatUser(obj.Author);
+            //AltStreamChatUser usr = GetUser(obj.Author);
             //Plugin.service.m_OnChannelBitsCallbacks?.InvokeAll(Plugin.service, chan, usr, obj.Kofi.Amount);
             Plugin.service.m_OnSystemMessageCallbacks.InvokeAll(Plugin.service, $"{obj.FollowedBy.DisplayName} donated {obj.Kofi.CurrencyCode}{obj.Kofi.Amount}");
         }
 
         private void AltEventClient_OnSubscriptionReceived(Data obj) {
-            AltStreamChatUser usr = new AltStreamChatUser(obj.Author);
             AltStreamSubscriptionEvent sub = new AltStreamSubscriptionEvent();
             sub.DisplayName = obj.Author.DisplayName;
             sub.SubPlan = obj.Kofi.TierName;
-            Plugin.service.m_OnChannelSubscriptionCallbacks.InvokeAll(Plugin.service, chan, usr, sub);
+            Plugin.service.m_OnChannelSubscriptionCallbacks.InvokeAll(Plugin.service, chan, GetUser(obj.Author), sub);
         }
 
         private void AltEventClient_OnFollowReceived(Data obj) {
@@ -189,8 +188,7 @@ namespace BSP_AltStream {
                 msg.Message = Context.Message.Text;
 
                 if (!SystemMessage) {
-                    AltStreamChatUser usr = new AltStreamChatUser(Context.Author);
-                    msg.Sender = usr;
+                    msg.Sender = GetUser(Context.Author);
                     msg.Id = Context.Message.Id;
                     if (Context.Message.Sticker != null) {
                         msg.IsGiganticEmote = true;

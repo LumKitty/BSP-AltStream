@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Diagnostics.Eventing.Reader;
 using System.Runtime.Remoting.Messaging;
+using AltStreamLib.Api.Models.v1;
 using AltStreamLib.EventSub.Chat.Models;
 using CP_SDK.Chat.Interfaces;
 
@@ -15,6 +17,7 @@ internal class AltStreamChatUser : IChatUser {
     public bool IsModerator { get; internal set; }
     public bool IsSubscriber { get; internal set; }
     public bool IsVip { get; internal set; } = false;
+    public bool IsStaff { get; internal set; }
     public IChatBadge[] Badges { get; internal set; } = [];
 
     internal AltStreamChatUser(Author User) {
@@ -34,31 +37,10 @@ internal class AltStreamChatUser : IChatUser {
             Color = "#FE4904";
         }
         IsBroadcaster = User.Roles.Broadcaster;
-        IsModerator = User.Roles.Moderator;
-        IsSubscriber = User.Roles.ChannelSubscriber;
-        if (PluginConfig.Instance.TreatAltStreamSupporterAsSubscriber) {
-            if (User.Roles.AltstreamSubscriber) { IsSubscriber = true; }
-        } else if (PluginConfig.Instance.TreatAltStreamSupporterAsVIP) {
-            if (User.Roles.AltstreamSubscriber) { IsVip = true; }
-        }
-        List<IChatBadge> UserBadges = new();
-        foreach (string badge in User.Badges) {
-            switch (badge) {
-                case "broadcaster":         UserBadges.Add(AltStreamBadges.Broadcaster);         break;
-                case "altstreamSubscriber": UserBadges.Add(AltStreamBadges.AltStreamSubscriber); break;
-                case "bot":                 UserBadges.Add(AltStreamBadges.Bot);                 break;
-                case "moderator":           UserBadges.Add(AltStreamBadges.Moderator);           break;
-                
-                // Thanks Ashe :3
-                case "channelSubscriber":   UserBadges.Add(AltStreamBadges.ChannelSubscriber);   break;
 
+        UserSettingsResponse UserDetails = AltStream.AltApiClient.GetUserSettingsInfoAsync(User.ChannelName).GetAwaiter().GetResult();
+        IsStaff = UserDetails.IsSiteAdmin;
 
-                // Staff info isn't in the API so this won't work, it was worth a try :D
-                //case "altstreamStaff":      UserBadges.Add(AltStreamBadges.AltStreamStaff);      break;
-                //case "staff":               UserBadges.Add(AltStreamBadges.AltStreamStaff);      break;
-            }
-        }
-        Badges = UserBadges.ToArray();
     }
     internal AltStreamChatUser() { }
 }
